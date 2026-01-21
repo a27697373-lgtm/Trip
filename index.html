@@ -1,0 +1,859 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Our First Overseas Trip - Fukuoka</title>
+    
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@300;400;500;700&family=Montserrat:wght@500;600;700;800&family=Dancing+Script:wght@600&family=Nanum+Pen+Script&display=swap" rel="stylesheet">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Leaflet CSS -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin="" />
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        sakura: {
+                            50: '#fff0f5',
+                            100: '#ffe4e8',
+                            200: '#ffcdd6',
+                            300: '#ffa4b5',
+                            400: '#ff6f90',
+                            500: '#ff3a69',
+                            600: '#e91e50',
+                        },
+                    },
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                        heading: ['"Montserrat"', 'sans-serif'],
+                        hand: ['"Dancing Script"', '"Nanum Pen Script"', 'cursive'],
+                    },
+                    boxShadow: {
+                        'soft': '0 10px 40px -10px rgba(0,0,0,0.05)',
+                        'card': '0 4px 20px rgba(0, 0, 0, 0.03)',
+                        'glow': '0 0 15px rgba(255, 255, 255, 0.3)',
+                    },
+                    animation: {
+                        'float': 'float 3s ease-in-out infinite',
+                    },
+                    keyframes: {
+                        float: {
+                            '0%, 100%': { transform: 'translateY(0)' },
+                            '50%': { transform: 'translateY(-10px)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Modern Scrollbar */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: #ffcdd6; border-radius: 10px; }
+
+        body { 
+            background-color: #f8f9fa; 
+            overflow-x: hidden;
+        }
+
+        /* Hero Image (Home Screen) */
+        .home-section {
+            height: 100vh;
+            background: linear-gradient(rgba(0,0,0,0.4), rgba(0,0,0,0.2)), url('https://images.unsplash.com/photo-1493976040374-85c8e12f0c0e?q=80&w=2070&auto=format&fit=crop');
+            background-size: cover;
+            background-position: center;
+            background-attachment: fixed;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+            color: white;
+        }
+
+        /* Glassmorphism */
+        .glass-card {
+            background: rgba(255, 255, 255, 0.9);
+            backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.6);
+        }
+
+        /* Timeline Styles */
+        .timeline-line-vertical {
+            position: absolute;
+            left: 27px; 
+            top: 0;
+            bottom: 0;
+            width: 2px;
+            background: #e5e7eb;
+            z-index: 0;
+        }
+        @media (min-width: 768px) {
+            .timeline-line-vertical {
+                left: 120px; 
+            }
+        }
+
+        /* Sakura Animation */
+        .sakura {
+            position: absolute;
+            background-color: #FFB7C5;
+            border-radius: 100% 0 100% 0;
+            opacity: 0.8;
+            pointer-events: none;
+            z-index: 9999;
+            animation: fall linear infinite;
+        }
+        @keyframes fall {
+            0% { opacity: 0.8; top: -10px; transform: translateX(0) rotate(0deg); }
+            100% { opacity: 0; top: 100vh; transform: translateX(20px) rotate(360deg); }
+        }
+
+        /* Polaroid Gallery */
+        .polaroid {
+            background: white;
+            padding: 1rem;
+            padding-bottom: 4rem;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.08);
+            transition: all 0.3s cubic-bezier(0.25, 0.8, 0.25, 1);
+        }
+        .polaroid:hover { 
+            transform: scale(1.05) rotate(0deg) !important; 
+            z-index: 50; 
+            box-shadow: 0 20px 40px rgba(0,0,0,0.2); 
+        }
+
+        /* Nav Transition Styles */
+        #navbar { transition: all 0.4s ease; }
+        .nav-transparent { background: transparent; box-shadow: none; border: none; }
+        .nav-transparent a, .nav-transparent button { color: rgba(255,255,255,0.9); text-shadow: 0 2px 4px rgba(0,0,0,0.3); }
+        .nav-transparent .nav-btn:hover { color: #fff; text-shadow: 0 0 10px rgba(255,255,255,0.8); }
+        
+        .nav-solid { background: rgba(255, 255, 255, 0.95); backdrop-filter: blur(10px); box-shadow: 0 4px 20px rgba(0,0,0,0.05); }
+        .nav-solid a { color: #1f2937; } /* text-gray-800 */
+        .nav-solid button { color: #4b5563; } /* text-gray-600 */
+        .nav-solid .nav-btn:hover { color: #ff3a69; } /* text-sakura-500 */
+
+        /* Nav Active State (Solid Mode) */
+        .nav-solid .nav-btn.active { color: #ff3a69; font-weight: 800; }
+        
+        /* Nav Active State (Transparent Mode) */
+        .nav-transparent .nav-btn.active { color: #fff; font-weight: 800; border-bottom: 2px solid white; }
+    </style>
+</head>
+<body class="text-gray-600 antialiased">
+
+    <!-- Hidden File Input -->
+    <input type="file" id="image-upload" accept="image/*" class="hidden">
+
+    <!-- Navigation (Smart) -->
+    <nav class="fixed top-0 w-full z-50 transition-all duration-300" id="navbar-container">
+        <div class="max-w-screen-xl mx-auto px-4 sm:px-6 pt-4">
+            <div id="navbar" class="mx-auto max-w-5xl rounded-full px-8 py-4 flex justify-between items-center nav-transparent transition-all duration-300">
+                <a href="#home" onclick="showSection('home')" class="text-2xl font-heading font-extrabold tracking-tight cursor-pointer flex items-center gap-2">
+                    <i class="fas fa-plane-departure"></i> FUKUOKA
+                </a>
+                <div class="hidden md:flex space-x-10 text-sm font-bold tracking-widest uppercase">
+                    <button onclick="scrollToSection('itinerary')" id="nav-itinerary" class="nav-btn transition-colors">Plan</button>
+                    <button onclick="scrollToSection('dashboard')" id="nav-dashboard" class="nav-btn transition-colors">Info</button>
+                    <button onclick="scrollToSection('map')" id="nav-map" class="nav-btn transition-colors">Map</button>
+                    <button onclick="scrollToSection('gallery')" id="nav-gallery" class="nav-btn transition-colors">Photos</button>
+                    <button onclick="scrollToSection('checklist')" id="nav-checklist" class="nav-btn transition-colors">Check</button>
+                </div>
+                <!-- Mobile Menu Icon -->
+                <div class="md:hidden text-lg">
+                    <i class="fas fa-bars cursor-pointer" onclick="scrollToSection('itinerary')"></i>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Home Section (Full Screen) -->
+    <section id="home" class="home-section w-full">
+        <div id="sakura-container" class="absolute inset-0 pointer-events-none"></div>
+        
+        <div class="text-center z-10 space-y-6 animate-fade-in">
+            <div class="inline-block border border-white/30 bg-black/20 backdrop-blur-sm rounded-full px-6 py-2">
+                <span class="font-heading text-sm md:text-base tracking-[0.3em] uppercase text-white/90">Our First Journey</span>
+            </div>
+            
+            <h1 class="text-6xl md:text-8xl font-heading font-black drop-shadow-lg leading-tight tracking-tight">
+                Spring in<br><span class="text-sakura-200">Fukuoka</span>
+            </h1>
+
+            <!-- Real-time Countdown -->
+            <div class="flex flex-col items-center gap-2 mt-8">
+                <p class="text-white/80 font-serif italic text-lg">Time until departure</p>
+                <div class="grid grid-cols-4 gap-4 md:gap-8 text-center bg-black/30 backdrop-blur-md p-6 rounded-2xl border border-white/20 shadow-glow">
+                    <div>
+                        <span id="cd-days" class="block text-3xl md:text-5xl font-bold font-mono">00</span>
+                        <span class="text-xs uppercase tracking-widest text-white/70">Days</span>
+                    </div>
+                    <div>
+                        <span id="cd-hours" class="block text-3xl md:text-5xl font-bold font-mono">00</span>
+                        <span class="text-xs uppercase tracking-widest text-white/70">Hours</span>
+                    </div>
+                    <div>
+                        <span id="cd-minutes" class="block text-3xl md:text-5xl font-bold font-mono">00</span>
+                        <span class="text-xs uppercase tracking-widest text-white/70">Mins</span>
+                    </div>
+                    <div>
+                        <span id="cd-seconds" class="block text-3xl md:text-5xl font-bold font-mono text-sakura-300">00</span>
+                        <span class="text-xs uppercase tracking-widest text-white/70">Secs</span>
+                    </div>
+                </div>
+                <p class="text-sm font-light opacity-80 mt-2 tracking-wide">2026.03.07 Sat - 03.10 Tue</p>
+            </div>
+
+            <button onclick="scrollToSection('itinerary')" class="mt-12 bg-white text-gray-900 px-8 py-4 rounded-full font-bold shadow-lg hover:bg-sakura-50 transition transform hover:scale-105 hover:shadow-glow flex items-center gap-3 animate-float">
+                <span>Start Journey</span>
+                <i class="fas fa-arrow-down"></i>
+            </button>
+        </div>
+    </section>
+
+    <!-- Main Content Container -->
+    <div id="main-content" class="bg-gray-50 relative z-20 rounded-t-[3rem] -mt-10 pt-20 pb-32 space-y-32 shadow-2xl">
+
+        <!-- Hero Section (Mini Header for Content Area) -->
+        <div id="hero-section" class="hidden">
+             <!-- Placeholder for legacy reference if needed, but visually removed as Home covers it -->
+             <div id="d-day-counter"></div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <section id="dashboard" class="max-w-4xl mx-auto px-6 grid grid-cols-1 md:grid-cols-2 gap-6 scroll-mt-28">
+            <!-- Weather -->
+            <div class="bg-white p-8 rounded-[2rem] shadow-card border border-gray-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-heading font-bold text-gray-800 text-xl">Forecast</h3>
+                    <span class="text-xs font-bold text-sakura-500 bg-sakura-50 px-3 py-1 rounded-full">3월 초</span>
+                </div>
+                <div class="flex justify-between text-center divide-x divide-gray-100">
+                    <div class="px-2"><p class="text-[10px] text-gray-400 mb-2 uppercase font-bold">Sat</p><i class="fas fa-sun text-yellow-400 mb-2 text-xl"></i><p class="font-bold text-gray-800">14°</p></div>
+                    <div class="px-2"><p class="text-[10px] text-gray-400 mb-2 uppercase font-bold">Sun</p><i class="fas fa-cloud text-gray-400 mb-2 text-xl"></i><p class="font-bold text-gray-800">13°</p></div>
+                    <div class="px-2"><p class="text-[10px] text-gray-400 mb-2 uppercase font-bold">Mon</p><i class="fas fa-cloud-sun text-blue-400 mb-2 text-xl"></i><p class="font-bold text-gray-800">15°</p></div>
+                    <div class="px-2"><p class="text-[10px] text-gray-400 mb-2 uppercase font-bold">Tue</p><i class="fas fa-sun text-yellow-400 mb-2 text-xl"></i><p class="font-bold text-gray-800">16°</p></div>
+                </div>
+            </div>
+
+            <!-- Currency -->
+            <div class="bg-white p-8 rounded-[2rem] shadow-card border border-gray-100">
+                <div class="flex justify-between items-center mb-6">
+                    <h3 class="font-heading font-bold text-gray-800 text-xl">Exchange</h3>
+                    <i class="fas fa-sync-alt text-gray-300 hover:text-sakura-500 cursor-pointer transition"></i>
+                </div>
+                <div class="space-y-4">
+                    <div class="flex items-center bg-gray-50 rounded-xl px-5 py-3 border border-gray-200 focus-within:border-sakura-300 focus-within:ring-2 focus-within:ring-sakura-100 transition">
+                        <span class="text-sm font-bold text-gray-500 w-10">JPY</span>
+                        <input type="number" id="input-jpy" class="w-full bg-transparent text-right font-mono font-bold text-gray-800 text-lg outline-none" placeholder="1000">
+                    </div>
+                    <div class="flex justify-center text-gray-300 text-sm"><i class="fas fa-arrow-down"></i></div>
+                    <div class="flex items-center bg-gray-50 rounded-xl px-5 py-3 border border-gray-200">
+                        <span class="text-sm font-bold text-gray-500 w-10">KRW</span>
+                        <input type="text" id="output-krw" class="w-full bg-transparent text-right font-mono font-bold text-gray-800 text-lg outline-none" readonly value="9,000">
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Itinerary Section (Timeline) -->
+        <section id="itinerary" class="max-w-4xl mx-auto px-6 scroll-mt-28">
+            <div class="flex flex-col md:flex-row items-center justify-between mb-12 gap-6 bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100">
+                <div class="text-center md:text-left pl-2">
+                    <h2 class="text-3xl font-heading font-bold text-gray-800">Timeline</h2>
+                    <p class="text-sm text-gray-400 mt-1">시간 흐름으로 보는 우리의 여행</p>
+                </div>
+                <!-- Pill Tabs -->
+                <div class="flex bg-gray-50 p-1.5 rounded-full border border-gray-200 overflow-x-auto max-w-full">
+                    <button onclick="switchDay('day1')" id="tab-day1" class="tab-btn active px-6 py-2 rounded-full text-xs font-bold transition-all whitespace-nowrap bg-sakura-500 text-white shadow-md transform scale-105">Day 1</button>
+                    <button onclick="switchDay('day2')" id="tab-day2" class="tab-btn px-6 py-2 rounded-full text-xs font-bold text-gray-400 hover:text-gray-600 transition-all whitespace-nowrap">Day 2</button>
+                    <button onclick="switchDay('day3')" id="tab-day3" class="tab-btn px-6 py-2 rounded-full text-xs font-bold text-gray-400 hover:text-gray-600 transition-all whitespace-nowrap">Day 3</button>
+                    <button onclick="switchDay('day4')" id="tab-day4" class="tab-btn px-6 py-2 rounded-full text-xs font-bold text-gray-400 hover:text-gray-600 transition-all whitespace-nowrap">Day 4</button>
+                </div>
+            </div>
+
+            <!-- Timeline Container -->
+            <div class="relative">
+                <div class="timeline-line-vertical"></div>
+                <div id="itinerary-container" class="space-y-8"></div>
+                
+                <!-- Add Button -->
+                <div class="relative pl-[56px] md:pl-[150px] mt-12">
+                    <button onclick="addItineraryItem()" class="flex items-center gap-3 text-gray-400 hover:text-sakura-500 transition group w-full py-4 border-2 border-dashed border-gray-200 rounded-2xl justify-center hover:border-sakura-300 hover:bg-sakura-50/30">
+                        <i class="fas fa-plus bg-gray-200 text-white rounded-full w-6 h-6 flex items-center justify-center text-[10px] group-hover:bg-sakura-500 transition"></i>
+                        <span class="text-sm font-medium">새로운 일정 추가하기</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Checklist (Upgraded) -->
+        <section id="checklist" class="max-w-4xl mx-auto px-6 scroll-mt-28">
+            <div class="flex items-center justify-between mb-8">
+                <div>
+                    <h2 class="text-3xl font-heading font-bold text-gray-800">Checklist</h2>
+                    <p class="text-sm text-gray-400 mt-1">준비 완료까지 <span id="progress-text" class="text-sakura-500 font-bold ml-1">0%</span></p>
+                </div>
+                <div class="w-40 h-3 bg-gray-200 rounded-full overflow-hidden shadow-inner">
+                    <div id="checklist-progress" class="progress-bar h-full bg-gradient-to-r from-sakura-300 to-sakura-500 w-0 rounded-full"></div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+                <!-- Essentials -->
+                <div class="bg-white p-8 rounded-[2rem] shadow-card border border-gray-100 flex flex-col h-full hover:shadow-lg transition-shadow duration-300">
+                    <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-100">
+                        <h4 class="font-bold text-gray-800 flex items-center gap-2 text-lg"><span class="w-8 h-8 rounded-lg bg-sakura-100 text-sakura-500 flex items-center justify-center"><i class="fas fa-passport"></i></span> 필수품</h4>
+                    </div>
+                    <div id="checklist-essentials" class="space-y-1 flex-1"></div>
+                    
+                    <!-- Inline Input -->
+                    <div class="mt-6 flex gap-2">
+                        <input type="text" id="input-essentials" class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-sakura-200 focus:border-sakura-300 outline-none transition" placeholder="항목 입력..." onkeypress="handleChecklistInput(event, 'essentials')">
+                        <button onclick="addChecklistItemFromInput('essentials')" class="bg-sakura-500 text-white w-10 h-10 rounded-xl hover:bg-sakura-600 transition shadow-md flex items-center justify-center">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Others -->
+                <div class="bg-white p-8 rounded-[2rem] shadow-card border border-gray-100 flex flex-col h-full hover:shadow-lg transition-shadow duration-300">
+                    <div class="flex justify-between items-center mb-6 pb-4 border-b border-gray-100">
+                        <h4 class="font-bold text-gray-800 flex items-center gap-2 text-lg"><span class="w-8 h-8 rounded-lg bg-blue-100 text-blue-500 flex items-center justify-center"><i class="fas fa-plug"></i></span> 기타</h4>
+                    </div>
+                    <div id="checklist-others" class="space-y-1 flex-1"></div>
+
+                    <!-- Inline Input -->
+                    <div class="mt-6 flex gap-2">
+                        <input type="text" id="input-others" class="flex-1 bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 text-sm focus:ring-2 focus:ring-blue-200 focus:border-blue-300 outline-none transition" placeholder="항목 입력..." onkeypress="handleChecklistInput(event, 'others')">
+                        <button onclick="addChecklistItemFromInput('others')" class="bg-blue-500 text-white w-10 h-10 rounded-xl hover:bg-blue-600 transition shadow-md flex items-center justify-center">
+                            <i class="fas fa-plus"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Map Section -->
+        <section id="map" class="max-w-4xl mx-auto px-6 scroll-mt-28">
+            <div class="flex justify-between items-end mb-8">
+                <div>
+                    <h2 class="text-3xl font-heading font-bold text-gray-800">Map</h2>
+                    <p class="text-sm text-gray-400 mt-1">주요 스팟 위치</p>
+                </div>
+                <button onclick="resetMapView()" class="text-xs font-bold text-gray-500 bg-white border border-gray-200 px-4 py-2 rounded-full hover:bg-sakura-50 hover:text-sakura-500 hover:border-sakura-200 transition shadow-sm"><i class="fas fa-expand mr-1"></i> 전체 보기</button>
+            </div>
+            <div class="bg-white p-3 rounded-[2rem] shadow-card border border-gray-100">
+                <div id="leaflet-map" class="h-96 w-full rounded-[1.5rem] z-10 outline-none"></div>
+            </div>
+        </section>
+
+        <!-- Photo Log -->
+        <section id="gallery" class="max-w-4xl mx-auto px-6 pb-20 scroll-mt-28">
+            <div class="text-center mb-12">
+                <h2 class="text-3xl font-heading font-bold text-gray-800">Photo Log</h2>
+                <p class="text-sm text-gray-400 mt-2 font-serif italic">Every moment matters</p>
+            </div>
+            
+            <div id="gallery-grid" class="grid grid-cols-2 md:grid-cols-3 gap-6 sm:gap-10 px-2 pb-10"></div>
+            
+            <div class="text-center mt-8">
+                <button onclick="addNewPhotoCard()" class="bg-white border border-gray-200 text-gray-500 hover:text-sakura-500 hover:border-sakura-200 px-8 py-3 rounded-full shadow-sm transition flex items-center gap-2 mx-auto hover:shadow-md transform hover:-translate-y-1">
+                    <i class="fas fa-camera"></i> <span>사진 추가하기</span>
+                </button>
+            </div>
+        </section>
+
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-white border-t border-gray-100 py-20 text-center relative z-20">
+        <p class="font-hand text-4xl text-gray-800 mb-3">See you soon!</p>
+        <p class="text-[10px] text-gray-400 uppercase tracking-[0.3em] font-bold">Fukuoka 2026</p>
+        <div class="mt-12">
+            <button onclick="clearStorage()" class="text-[10px] text-gray-300 hover:text-red-400 transition underline">Reset Data</button>
+        </div>
+    </footer>
+
+    <!-- Music Player -->
+    <div class="fixed bottom-8 right-6 z-50 flex flex-col items-end gap-3 group">
+        <div class="bg-white/90 backdrop-blur-xl shadow-lg border border-white/50 rounded-2xl p-3 opacity-0 group-hover:opacity-100 transition-all duration-300 translate-y-4 group-hover:translate-y-0 origin-bottom-right">
+            <select id="music-select" class="text-xs bg-transparent outline-none text-gray-600 cursor-pointer font-medium w-32">
+                <option value="citypop">🌃 City Pop</option>
+                <option value="ghibli">🎹 Ghibli Piano</option>
+                <option value="kpop">💃 Travel K-Pop</option>
+            </select>
+        </div>
+        <button onclick="toggleMusic()" class="w-14 h-14 bg-white/90 backdrop-blur-md rounded-full shadow-xl border border-white flex items-center justify-center text-sakura-500 hover:scale-110 hover:rotate-12 transition-all duration-300 group">
+            <div id="music-icon" class="animate-spin-slow"><i class="fas fa-compact-disc text-2xl"></i></div>
+        </button>
+    </div>
+
+    <!-- Save Toast -->
+    <div id="save-indicator" class="fixed top-24 left-1/2 transform -translate-x-1/2 bg-gray-800 text-white px-6 py-3 rounded-full shadow-2xl transition-all duration-300 -translate-y-20 z-50 flex items-center gap-3">
+        <i class="fas fa-check-circle text-green-400"></i> <span class="text-sm font-bold tracking-wide">저장되었습니다</span>
+    </div>
+
+    <!-- Leaflet JS -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+
+    <script>
+        // --- 1. Global State & Defaults ---
+        let currentDay = 'day1';
+        let isPlaying = false;
+        let map;
+
+        const defaultItinerary = {
+            day1: [
+                { time: "15:55", title: "부산 출발 ✈️", desc: "설레는 여행 시작! 공항 도착", icon: "plane", color: "sakura" },
+                { time: "18:00", title: "숙소 체크인", desc: "캐널 시티 워싱턴 호텔", icon: "key", color: "blue" },
+                { time: "20:00", title: "나카스 포장마차", desc: "모츠나베 & 맥주 🍺", icon: "utensils", color: "red" }
+            ],
+            day2: [
+                { time: "10:00", title: "노코노시마 아일랜드", desc: "꽃들의 섬 🌼 인생샷", icon: "camera", color: "yellow" },
+                { time: "17:00", title: "모모치 해변", desc: "석양 & 후쿠오카 타워", icon: "water", color: "blue" }
+            ],
+            day3: [
+                { time: "09:00", title: "유후인 이동", desc: "하카타 -> 유후인 (버스)", icon: "bus", color: "green" },
+                { time: "15:00", title: "료칸 힐링", desc: "메바에소 온천 ♨️", icon: "hot-tub", color: "red" }
+            ],
+            day4: [
+                { time: "10:00", title: "긴린코 호수", desc: "아침 산책 & 조식", icon: "coffee", color: "gray" },
+                { time: "17:00", title: "귀국 ✈️", desc: "안녕, 후쿠오카", icon: "plane", color: "sakura" }
+            ]
+        };
+
+        const defaultChecklist = {
+            essentials: [
+                { id: 1, text: "여권 (만료일 확인)", checked: false },
+                { id: 2, text: "eSIM / 유심", checked: false },
+                { id: 3, text: "트래블로그 카드", checked: false }
+            ],
+            others: [
+                { id: 4, text: "110v 돼지코", checked: false },
+                { id: 5, text: "보조배터리", checked: false },
+                { id: 6, text: "비상약", checked: false }
+            ]
+        };
+
+        const defaultGallery = [
+            { id: '1', src: 'https://images.unsplash.com/photo-1524413840807-0c3cb6fa808d?q=80&w=2070', caption: 'Fukuoka Tower', rotate: '-2deg' },
+            { id: '2', src: 'https://images.unsplash.com/photo-1549603588-44445353163e?q=80&w=1951', caption: 'Yufuin Onsen', rotate: '1deg' }
+        ];
+
+        let itineraryData = {};
+        let checklistData = {};
+        let galleryData = [];
+
+        // --- 2. Core Logic ---
+        document.addEventListener('DOMContentLoaded', () => {
+            loadAllData();
+            
+            // Render Initial Views
+            renderItinerary();
+            renderChecklist();
+            renderGallery();
+            
+            // Init Utilities
+            initCountdown();
+            initMap();
+            initConverter();
+            createSakura();
+            
+            // Scroll Listener for Nav
+            window.addEventListener('scroll', handleScroll);
+            
+            // Image Upload Binding
+            document.getElementById('image-upload').addEventListener('change', handleImageUpload);
+        });
+
+        function loadAllData() {
+            const savedItin = localStorage.getItem('itineraryData');
+            itineraryData = savedItin ? JSON.parse(savedItin) : defaultItinerary;
+
+            const savedCheck = localStorage.getItem('checklistData');
+            checklistData = savedCheck ? JSON.parse(savedCheck) : defaultChecklist;
+
+            const savedGal = localStorage.getItem('galleryData');
+            galleryData = savedGal ? JSON.parse(savedGal) : defaultGallery;
+        }
+
+        function saveData(key, data) {
+            localStorage.setItem(key, JSON.stringify(data));
+            showSaveToast();
+        }
+
+        // --- Navigation Logic (Scroll & Smooth) ---
+        function scrollToSection(id) {
+            document.getElementById(id).scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        function showSection(id) {
+            // For Home link
+            if(id === 'home') window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function handleScroll() {
+            const nav = document.getElementById('navbar');
+            if (window.scrollY > 50) {
+                nav.classList.remove('nav-transparent');
+                nav.classList.add('nav-solid');
+            } else {
+                nav.classList.add('nav-transparent');
+                nav.classList.remove('nav-solid');
+            }
+        }
+
+        // --- 3. Itinerary Logic ---
+        function switchDay(day) {
+            currentDay = day;
+            document.querySelectorAll('.tab-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-sakura-500', 'text-white', 'shadow-md', 'transform', 'scale-105');
+                btn.classList.add('text-gray-400', 'hover:text-gray-600');
+            });
+            const activeBtn = document.getElementById('tab-' + day);
+            activeBtn.classList.add('active', 'bg-sakura-500', 'text-white', 'shadow-md', 'transform', 'scale-105');
+            activeBtn.classList.remove('text-gray-400', 'hover:text-gray-600');
+            renderItinerary();
+        }
+
+        function renderItinerary() {
+            const container = document.getElementById('itinerary-container');
+            container.innerHTML = '';
+            
+            const items = itineraryData[currentDay] || [];
+            
+            items.forEach((item, index) => {
+                const div = document.createElement('div');
+                div.className = 'flex flex-col md:flex-row gap-4 md:gap-10 relative group';
+
+                const colorClasses = {
+                    sakura: 'bg-sakura-100 text-sakura-500',
+                    blue: 'bg-blue-50 text-blue-500',
+                    yellow: 'bg-yellow-50 text-yellow-500',
+                    green: 'bg-green-50 text-green-600',
+                    red: 'bg-red-50 text-red-500',
+                    gray: 'bg-gray-100 text-gray-500'
+                };
+                const bgClass = colorClasses[item.color] || colorClasses['gray'];
+
+                div.innerHTML = `
+                    <div class="hidden md:block w-20 text-right pt-4 shrink-0">
+                        <span class="font-heading font-bold text-gray-400 text-sm hover:text-sakura-500 cursor-pointer transition outline-none" contenteditable="true" onblur="updateItinItem('${currentDay}', ${index}, 'time', this.innerText)">${item.time}</span>
+                    </div>
+                    <div class="absolute left-[7px] md:left-[100px] top-4 md:top-4 z-10">
+                        <div class="w-10 h-10 rounded-full border-4 border-[#fafafa] ${bgClass} flex items-center justify-center text-sm shadow-sm">
+                            <i class="fas fa-${item.icon}"></i>
+                        </div>
+                    </div>
+                    <div class="flex-1 ml-[56px] md:ml-0">
+                        <div class="bg-white p-5 rounded-2xl shadow-card border border-gray-100 relative hover:border-sakura-100 transition-all hover:shadow-lg">
+                            <div class="md:hidden mb-2">
+                                <span class="text-xs font-bold text-gray-400 bg-gray-50 px-2 py-1 rounded outline-none" contenteditable="true" onblur="updateItinItem('${currentDay}', ${index}, 'time', this.innerText)">${item.time}</span>
+                            </div>
+                            <div class="flex justify-between items-start">
+                                <h3 class="font-bold text-lg text-gray-800 mb-1 outline-none w-full" contenteditable="true" onblur="updateItinItem('${currentDay}', ${index}, 'title', this.innerText)">${item.title}</h3>
+                                <button onclick="deleteItinItem('${currentDay}', ${index})" class="text-gray-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition ml-2"><i class="fas fa-times"></i></button>
+                            </div>
+                            <p class="text-sm text-gray-500 leading-relaxed outline-none" contenteditable="true" onblur="updateItinItem('${currentDay}', ${index}, 'desc', this.innerText)">${item.desc}</p>
+                        </div>
+                    </div>
+                `;
+                container.appendChild(div);
+            });
+        }
+
+        function updateItinItem(day, index, field, value) {
+            itineraryData[day][index][field] = value;
+            saveData('itineraryData', itineraryData);
+        }
+
+        function addItineraryItem() {
+            itineraryData[currentDay].push({ time: "00:00", title: "새 일정", desc: "내용 입력", icon: "map-marker-alt", color: "gray" });
+            saveData('itineraryData', itineraryData);
+            renderItinerary();
+        }
+
+        function deleteItinItem(day, index) {
+            if(confirm("일정을 삭제할까요?")) {
+                itineraryData[day].splice(index, 1);
+                saveData('itineraryData', itineraryData);
+                renderItinerary();
+            }
+        }
+
+        // --- 4. Checklist Logic (Upgraded UI) ---
+        function renderChecklist() {
+            let totalItems = 0;
+            let checkedItems = 0;
+
+            ['essentials', 'others'].forEach(cat => {
+                const container = document.getElementById(`checklist-${cat}`);
+                container.innerHTML = '';
+                
+                checklistData[cat].forEach((item, idx) => {
+                    totalItems++;
+                    if(item.checked) checkedItems++;
+
+                    const div = document.createElement('div');
+                    div.className = 'flex items-center gap-3 py-3 border-b border-gray-50 last:border-0 group hover:bg-gray-50/50 rounded-lg px-2 transition';
+                    div.innerHTML = `
+                        <div class="cursor-pointer w-6 h-6 flex items-center justify-center shrink-0" onclick="toggleCheck('${cat}', ${idx})">
+                            <div class="w-5 h-5 rounded-md border-2 ${item.checked ? 'bg-sakura-500 border-sakura-500' : 'border-gray-200'} flex items-center justify-center text-white transition-all">
+                                <i class="fas fa-check text-[10px] ${item.checked ? '' : 'hidden'}"></i>
+                            </div>
+                        </div>
+                        <div class="flex-1 outline-none transition-colors ${item.checked ? 'text-gray-300 line-through decoration-2' : 'text-gray-600 font-medium'}" contenteditable="true" onblur="updateCheckText('${cat}', ${idx}, this.innerText)">${item.text}</div>
+                        <button onclick="deleteCheckItem('${cat}', ${idx})" class="text-gray-300 hover:text-red-400 opacity-0 group-hover:opacity-100 transition px-2"><i class="fas fa-minus-circle"></i></button>
+                    `;
+                    container.appendChild(div);
+                });
+            });
+
+            // Update Progress Bar
+            const progress = totalItems === 0 ? 0 : Math.round((checkedItems / totalItems) * 100);
+            document.getElementById('checklist-progress').style.width = `${progress}%`;
+            document.getElementById('progress-text').innerText = `${progress}%`;
+        }
+
+        function toggleCheck(cat, idx) {
+            checklistData[cat][idx].checked = !checklistData[cat][idx].checked;
+            saveData('checklistData', checklistData);
+            renderChecklist();
+        }
+
+        function updateCheckText(cat, idx, text) {
+            checklistData[cat][idx].text = text;
+            saveData('checklistData', checklistData);
+        }
+
+        function handleChecklistInput(event, cat) {
+            if (event.key === 'Enter') addChecklistItemFromInput(cat);
+        }
+
+        function addChecklistItemFromInput(cat) {
+            const input = document.getElementById(`input-${cat}`);
+            const text = input.value.trim();
+            if(text) {
+                checklistData[cat].push({ id: Date.now(), text: text, checked: false });
+                saveData('checklistData', checklistData);
+                input.value = '';
+                renderChecklist();
+            }
+        }
+
+        function deleteCheckItem(cat, idx) {
+            if(confirm("삭제하시겠습니까?")) {
+                checklistData[cat].splice(idx, 1);
+                saveData('checklistData', checklistData);
+                renderChecklist();
+            }
+        }
+
+        // --- 5. Gallery & Utils ---
+        let currentUploadIndex = null;
+
+        function renderGallery() {
+            const grid = document.getElementById('gallery-grid');
+            grid.innerHTML = '';
+            galleryData.forEach((item, idx) => {
+                const div = document.createElement('div');
+                div.className = 'polaroid';
+                div.style.transform = `rotate(${item.rotate})`;
+                div.innerHTML = `
+                    <div class="aspect-[3/4] bg-gray-100 mb-4 overflow-hidden relative group cursor-pointer" onclick="triggerUpload(${idx})">
+                        <img src="${item.src}" class="w-full h-full object-cover transition duration-500 group-hover:scale-110">
+                         <div class="absolute inset-0 bg-black/10 group-hover:bg-black/20 transition flex items-center justify-center">
+                            <i class="fas fa-camera text-white opacity-0 group-hover:opacity-100 transition transform scale-50 group-hover:scale-100"></i>
+                         </div>
+                    </div>
+                    <div class="text-center font-hand text-xl text-gray-600 outline-none px-2 leading-tight" contenteditable="true" onblur="updateCaption(${idx}, this.innerText)">${item.caption}</div>
+                    <button onclick="removePhoto(${idx})" class="absolute -top-2 -right-2 w-7 h-7 bg-red-400 text-white rounded-full flex items-center justify-center text-xs shadow-md opacity-0 group-hover:opacity-100 transition hover:bg-red-500 z-20"><i class="fas fa-times"></i></button>
+                `;
+                grid.appendChild(div);
+            });
+        }
+
+        function addNewPhotoCard() {
+            galleryData.push({ id: Date.now(), src: 'https://via.placeholder.com/600x800?text=Photo', caption: 'New Moment', rotate: (Math.random()*4-2)+'deg' });
+            saveData('galleryData', galleryData); 
+            renderGallery();
+        }
+
+        function removePhoto(idx) {
+            event.stopPropagation();
+            if(confirm('사진을 삭제할까요?')) {
+                galleryData.splice(idx, 1);
+                saveData('galleryData', galleryData); 
+                renderGallery();
+            }
+        }
+
+        function updateCaption(idx, txt) {
+            galleryData[idx].caption = txt;
+            saveData('galleryData', galleryData); 
+        }
+
+        function triggerUpload(idx) {
+            currentUploadIndex = idx;
+            document.getElementById('image-upload').click();
+        }
+
+        function handleImageUpload(e) {
+            const file = e.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(event) {
+                if(galleryData[currentUploadIndex]) {
+                    galleryData[currentUploadIndex].src = event.target.result;
+                    saveData('galleryData', galleryData); 
+                    renderGallery();
+                }
+            };
+            reader.readAsDataURL(file);
+        }
+
+        // --- Real-time Countdown ---
+        function initCountdown() {
+            const targetDate = new Date('2026-03-07T00:00:00').getTime();
+            
+            setInterval(() => {
+                const now = new Date().getTime();
+                const distance = targetDate - now;
+
+                if (distance < 0) {
+                    const elDDay = document.getElementById('d-day-counter');
+                    if(elDDay) elDDay.innerText = "Journey Started!";
+                    return;
+                }
+
+                const days = Math.floor(distance / (1000 * 60 * 60 * 24));
+                const hours = Math.floor((distance % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+                const minutes = Math.floor((distance % (1000 * 60 * 60)) / (1000 * 60));
+                const seconds = Math.floor((distance % (1000 * 60)) / 1000);
+
+                const elDays = document.getElementById('cd-days');
+                if(elDays) elDays.innerText = days.toString().padStart(2, '0');
+                
+                const elHours = document.getElementById('cd-hours');
+                if(elHours) elHours.innerText = hours.toString().padStart(2, '0');
+                
+                const elMinutes = document.getElementById('cd-minutes');
+                if(elMinutes) elMinutes.innerText = minutes.toString().padStart(2, '0');
+                
+                const elSeconds = document.getElementById('cd-seconds');
+                if(elSeconds) elSeconds.innerText = seconds.toString().padStart(2, '0');
+                
+                const elDDay = document.getElementById('d-day-counter');
+                if(elDDay) elDDay.innerText = `D - ${days}`;
+            }, 1000);
+        }
+
+        function initMap() {
+            const center = [33.589, 130.420];
+            map = L.map('leaflet-map', { scrollWheelZoom: false, zoomControl: false }).setView(center, 13);
+            L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+                attribution: ''
+            }).addTo(map);
+
+            const places = [
+                { name: "후쿠오카 공항", lat: 33.5859, lng: 130.4507 },
+                { name: "워싱턴 호텔", lat: 33.5898, lng: 130.4108 },
+                { name: "모모치 해변", lat: 33.5932, lng: 130.3515 },
+                { name: "유후인", lat: 33.2655, lng: 131.3557 }
+            ];
+
+            const bounds = [];
+            places.forEach(p => {
+                L.marker([p.lat, p.lng]).addTo(map)
+                 .bindPopup(`<div class="text-center font-sans"><b class="text-sakura-500">${p.name}</b><br><a href="https://www.google.com/maps/search/?api=1&query=${p.lat},${p.lng}" target="_blank" class="text-xs text-gray-400 underline">구글맵 보기</a></div>`);
+                bounds.push([p.lat, p.lng]);
+            });
+            if(bounds.length) map.fitBounds(bounds, { padding: [50,50] });
+        }
+        
+        function resetMapView() {
+             const places = [
+                { lat: 33.5859, lng: 130.4507 },
+                { lat: 33.5898, lng: 130.4108 },
+                { lat: 33.5932, lng: 130.3515 },
+                { lat: 33.2655, lng: 131.3557 }
+            ];
+             const bounds = places.map(p => [p.lat, p.lng]);
+             map.fitBounds(bounds, { padding: [50,50] });
+        }
+
+        function initConverter() {
+            const input = document.getElementById('input-jpy');
+            const output = document.getElementById('output-krw');
+            if(input) input.addEventListener('input', (e) => {
+                output.value = (Math.round(e.target.value * 9)).toLocaleString();
+            });
+        }
+
+        function createSakura() {
+            const container = document.getElementById('sakura-container');
+            setInterval(() => {
+                if(container.childElementCount > 15) return;
+                const el = document.createElement('div');
+                el.className = 'sakura';
+                const size = Math.random()*10+5;
+                el.style.width = size+'px'; el.style.height = size+'px';
+                el.style.left = Math.random()*100+'%';
+                el.style.animationDuration = (Math.random()*5+5)+'s';
+                container.appendChild(el);
+                setTimeout(() => el.remove(), 10000);
+            }, 800);
+        }
+
+        const playlists = {
+            'citypop': { name: 'City Pop', url: 'https://www.youtube.com/watch?v=9Gj47G2e1Jc' },
+            'ghibli': { name: 'Ghibli Piano', url: 'https://www.youtube.com/watch?v=K7eP6K8O0pU' },
+            'kpop': { name: 'Travel K-Pop', url: 'https://www.youtube.com/results?search_query=travel+kpop+playlist' }
+        };
+
+        function toggleMusic() {
+            const icon = document.getElementById('music-icon');
+            const select = document.getElementById('music-select');
+            const url = playlists[select.value].url;
+            if(!isPlaying) {
+                isPlaying = true;
+                icon.innerHTML = '<i class="fas fa-pause"></i>';
+                window.open(url, '_blank');
+            } else {
+                isPlaying = false;
+                icon.innerHTML = '<i class="fas fa-compact-disc text-xl"></i>';
+            }
+        }
+
+        function showSaveToast() {
+            const el = document.getElementById('save-indicator');
+            el.classList.remove('-translate-y-20');
+            el.classList.add('translate-y-4');
+            setTimeout(() => {
+                el.classList.remove('translate-y-4');
+                el.classList.add('-translate-y-20');
+            }, 2000);
+        }
+
+        function clearStorage() {
+            if(confirm('정말 초기화 하시겠습니까? (복구 불가)')) {
+                localStorage.clear();
+                location.reload();
+            }
+        }
+    </script>
+</body>
+</html>
